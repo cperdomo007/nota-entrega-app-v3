@@ -1,3 +1,4 @@
+import { DocumentCompanyHeader } from "@/components/DocumentCompanyHeader";
 import { useRoute, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
@@ -128,31 +129,7 @@ export default function NoteDetail() {
         <div className="document-scroll">
         <div className="note-print-content" ref={printRef} style={{ background: "white", padding: "2.5rem", fontFamily: "Arial, sans-serif", fontSize: "11px", lineHeight: "1.4" }}>
           {/* Company Header */}
-          {config && (
-            <div style={{ marginBottom: "1.5rem", paddingBottom: "1rem", borderBottom: "1px solid #333" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "2rem", alignItems: "start" }}>
-                <div>
-                  {config.logoDataUrl && (
-                    <img
-                      src={config.logoDataUrl}
-                      alt="Logo de la empresa"
-                      style={{ maxWidth: "160px", maxHeight: "80px", objectFit: "contain", display: "block" }}
-                    />
-                  )}
-                </div>
-                <div style={{ fontSize: "10px", lineHeight: 1.6, textAlign: "left", minWidth: 0 }}>
-                  {config.businessName?.trim() && (
-                    <div style={{ fontSize: "12px", fontWeight: "bold", lineHeight: 1.25, marginBottom: "2px", overflowWrap: "anywhere" }}>{config.businessName.trim()}</div>
-                  )}
-                  <div><strong>R.I.F:</strong> {config.rif}</div>
-                  <div><strong>Dirección Fiscal:</strong> {config.address}</div>
-                  <div><strong>Teléfonos:</strong> {config.phone1}{config.phone2 ? ` / ${config.phone2}` : ""}</div>
-                  <div><strong>E-mail:</strong> {config.email}</div>
-                  <div><strong>Website:</strong> {config.website}</div>
-                </div>
-              </div>
-            </div>
-          )}
+          {config && <DocumentCompanyHeader company={config} rifLabel="R.I.F" />}
 
           {/* Title and Note Number */}
           <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "2rem", marginBottom: "1.5rem", alignItems: "center" }}>
