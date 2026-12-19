@@ -22,6 +22,7 @@ function Router() {
     <Switch>
       <Route path={"/"} component={Home} />
       <Route path={"/notes/new"} component={CreateNote} />
+      <Route path={"/budgets/:id/delivery-note"} component={CreateNote} />
       <Route path={"/notes/:id/edit"} component={CreateNote} />
       <Route path={"/notes"} component={NotesList} />
       <Route path={"/notes/:id"} component={NoteDetail} />

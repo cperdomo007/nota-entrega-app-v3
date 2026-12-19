@@ -10,7 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 
 interface LineItem {
-  productId: number;
+  productId: number | null;
+  budgetDescription?: string;
   quantity: number;
   unitPrice: number;
   lineTotal: number;
@@ -25,6 +26,11 @@ function normalizeSerial(serial: string) {
 export default function CreateNote() {
   const [, setLocation] = useLocation();
   const [editMatch, editParams] = useRoute("/notes/:id/edit");
+  const [budgetMatch, budgetParams] = useRoute("/budgets/:id/delivery-note");
+  const budgetId = Number(budgetParams?.id);
+  const validBudgetId = Number.isSafeInteger(budgetId) && budgetId > 0;
+  const backPath = budgetMatch && validBudgetId ? `/budgets/${budgetId}` : "/";
+  const loadedBudgetId = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const loadedNoteId = useRef<number | null>(null);
   const noteId = editMatch ? Number(editParams?.id) : null;
@@ -50,6 +56,12 @@ export default function CreateNote() {
   const [showClientSearch, setShowClientSearch] = useState(false);
 
   const { data: nextNumber } = trpc.notes.getNextNumber.useQuery();
+  const { data: sourceBudget, isFetching: isFetchingBudget, isError: budgetError } =
+    trpc.budgets.getById.useQuery(validBudgetId ? budgetId : 0, {
+      enabled: budgetMatch && validBudgetId,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    });
   const { data: noteToEdit, isFetching: isFetchingNoteToEdit } = trpc.notes.getById.useQuery(
     noteId ?? 0,
     { enabled: isEditing, refetchOnWindowFocus: false, refetchOnReconnect: false }
@@ -69,6 +81,27 @@ export default function CreateNote() {
       setNoteNumber(nextNumber);
     }
   }, [isEditing, nextNumber, noteNumber]);
+
+  useEffect(() => {
+    if (!budgetMatch || !sourceBudget || isFetchingBudget || loadedBudgetId.current === budgetId) return;
+    loadedBudgetId.current = budgetId;
+    setClientName(sourceBudget.clientName);
+    setClientRif(sourceBudget.clientRif ?? "");
+    setClientAddress(sourceBudget.clientAddress ?? "");
+    setClientPhone(sourceBudget.clientPhone ?? "");
+    setClientContact(sourceBudget.clientContact ?? "");
+    setObservations(sourceBudget.observations ?? "");
+    setApplyIVA(Boolean(sourceBudget.applyIVA));
+    setLines(sourceBudget.lines.map((line) => ({
+      productId: line.product?.id ?? null,
+      budgetDescription: line.description,
+      product: line.product,
+      quantity: line.quantity,
+      unitPrice: Number(line.unitPrice),
+      lineTotal: Number(line.lineTotal),
+      serials: [],
+    })));
+  }, [budgetId, budgetMatch, isFetchingBudget, sourceBudget]);
 
   useEffect(() => {
     if (!isEditing || !noteToEdit || isFetchingNoteToEdit || loadedNoteId.current === noteId) return;
@@ -257,6 +290,7 @@ export default function CreateNote() {
     if (duplicatedSerial) return `El serial ${duplicatedSerial} está duplicado`;
 
     for (const line of lines) {
+      if (line.productId === null) return `Selecciona un producto para «${line.budgetDescription}»`;
       if (line.quantity <= 0) return `La cantidad de ${line.product?.name} debe ser mayor que cero`;
       if (line.unitPrice < 0) return `El precio de ${line.product?.name} no es válido`;
       if (line.product?.hasSerial && line.serials.length !== line.quantity) {
@@ -287,7 +321,7 @@ export default function CreateNote() {
         applyIVA,
         ivaRate: totals.ivaRate,
         lines: lines.map((line) => ({
-          productId: line.productId,
+          productId: line.productId!,
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           serials: line.serials,
@@ -316,6 +350,15 @@ export default function CreateNote() {
     setClientSearchQuery("");
   };
 
+  if (budgetMatch && (isFetchingBudget || !sourceBudget) && loadedBudgetId.current !== budgetId) {
+    return (
+      <div className="app-page" style={{ padding: "2rem" }}>
+        <p role="status">{isFetchingBudget ? "Cargando presupuesto..." : budgetError ? "No se pudo cargar el presupuesto." : "Presupuesto no encontrado."}</p>
+        <Button variant="outline" onClick={() => setLocation("/budgets")}>Volver a presupuestos</Button>
+      </div>
+    );
+  }
+
   if (isEditing && isFetchingNoteToEdit && loadedNoteId.current !== noteId) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(to bottom right, #f8fafc, #f1f5f9)" }}>
@@ -342,7 +385,7 @@ export default function CreateNote() {
       <div style={{ maxWidth: "80rem", marginLeft: "auto", marginRight: "auto" }}>
         <div className="responsive-header" style={{ marginBottom: "2rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <h1 style={{ fontSize: "2rem", fontWeight: "bold", color: "#1e293b" }}>{isEditing ? `Editar Nota #${noteNumber}` : "Nueva Nota de Entrega"}</h1>
-          <Button onClick={() => setLocation("/")} style={{ background: "transparent", color: "#64748b", border: "1px solid #e2e8f0", padding: "0.5rem 1rem", borderRadius: "0.375rem", cursor: "pointer" }}>
+          <Button onClick={() => setLocation(backPath)} style={{ background: "transparent", color: "#64748b", border: "1px solid #e2e8f0", padding: "0.5rem 1rem", borderRadius: "0.375rem", cursor: "pointer" }}>
             ← Volver
           </Button>
         </div>
@@ -444,7 +487,7 @@ export default function CreateNote() {
                 <Button onClick={handleSave} disabled={isSaving} style={{ flex: 1, background: "rgb(59, 130, 246)", color: "white", padding: "0.75rem", border: "none", borderRadius: "0.375rem", cursor: "pointer", fontWeight: "600" }}>
                   {isSaving ? "Guardando..." : isEditing ? "Guardar Cambios" : "Guardar Nota"}
                 </Button>
-                <Button onClick={() => setLocation("/")} style={{ flex: 1, background: "transparent", color: "#64748b", border: "1px solid #e2e8f0", padding: "0.75rem", borderRadius: "0.375rem", cursor: "pointer", fontWeight: "600" }}>
+                <Button onClick={() => setLocation(backPath)} style={{ flex: 1, background: "transparent", color: "#64748b", border: "1px solid #e2e8f0", padding: "0.75rem", borderRadius: "0.375rem", cursor: "pointer", fontWeight: "600" }}>
                   Cancelar
                 </Button>
               </div>
@@ -498,7 +541,26 @@ export default function CreateNote() {
                   {lines.map((line, index) => (
                     <tr key={`${line.productId}-${index}`} style={{ borderBottom: "1px solid #e2e8f0" }}>
                       <td style={{ padding: "0.75rem" }}>
-                        <div style={{ fontWeight: "500", color: "#1e293b" }}>{line.product?.name}</div>
+                        <div style={{ fontWeight: "500", color: "#1e293b" }}>{line.budgetDescription ?? line.product?.name}</div>
+                        {line.budgetDescription !== undefined && (
+                          <select
+                            aria-label={`Producto para ${line.budgetDescription}`}
+                            value={line.productId ?? ""}
+                            onChange={(event) => {
+                              const product = products.find((item) => item.id === Number(event.target.value));
+                              setLines((current) => current.map((item, itemIndex) =>
+                                itemIndex === index
+                                  ? { ...item, productId: product?.id ?? null, product, serials: [] }
+                                  : item
+                              ));
+                            }}
+                          >
+                            <option value="">Vincular producto del catálogo</option>
+                            {products.map((product) => (
+                              <option key={product.id} value={product.id}>{product.name} · {product.barcode}</option>
+                            ))}
+                          </select>
+                        )}
                         <div style={{ fontSize: "0.875rem", color: "#64748b" }}>{line.product?.barcode}</div>
                       </td>
                       <td style={{ padding: "0.75rem", textAlign: "center" }}>

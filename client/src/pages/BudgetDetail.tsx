@@ -45,6 +45,9 @@ export default function BudgetDetail() {
             <p style={{ color: "#64748b", marginTop: "0.5rem" }}>{format(parseISO(budget.budgetDate), "dd/MM/yyyy")}</p>
           </div>
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+            <Button onClick={() => setLocation(`/budgets/${budgetId}/delivery-note`)}>
+              Crear Nota de Entrega
+            </Button>
             <Button onClick={() => window.print()} style={{ display: "flex", alignItems: "center", gap: "0.5rem", background: "rgb(59, 130, 246)", color: "white", border: "none", padding: "0.75rem 1.5rem", borderRadius: "0.375rem", cursor: "pointer", fontWeight: "600" }}>
               <Printer style={{ width: "1rem", height: "1rem" }} />
               Imprimir
