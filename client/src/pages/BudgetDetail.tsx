@@ -82,13 +82,14 @@ export default function BudgetDetail() {
             <div style={{ marginBottom: "1.5rem", paddingBottom: "1rem", borderBottom: "1px solid #333" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "2rem", alignItems: "start" }}>
                 <div>
-                  {config.logoDataUrl ? (
+                  {config.logoDataUrl && (
                     <img src={config.logoDataUrl} alt="Logo de la empresa" style={{ maxWidth: "160px", maxHeight: "80px", objectFit: "contain", display: "block" }} />
-                  ) : (
-                    <div style={{ fontSize: "18px", fontWeight: "bold", color: "#003366" }}>{config.businessName || "LOGO"}</div>
                   )}
                 </div>
                 <div style={{ fontSize: "10px", lineHeight: 1.6 }}>
+                  {config.businessName?.trim() && (
+                    <div style={{ fontSize: "12px", fontWeight: "bold", overflowWrap: "anywhere" }}>{config.businessName}</div>
+                  )}
                   <div><strong>Rif:</strong> {config.rif}</div>
                   <div><strong>Dirección Fiscal:</strong> {config.address}</div>
                   <div><strong>Teléfonos:</strong> {config.phone1}{config.phone2 ? ` / ${config.phone2}` : ""}</div>
